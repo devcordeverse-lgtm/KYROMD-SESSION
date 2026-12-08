@@ -27,3 +27,6 @@ Don't Forgot To Give Star WEEDTECH
 })
 
 module.exports = app
+
+process.on('unhandledRejection', (e) => console.log('[unhandledRejection]', e && e.message ? e.message : e));
+process.on('uncaughtException', (e) => console.log('[uncaughtException]', e && e.message ? e.message : e));

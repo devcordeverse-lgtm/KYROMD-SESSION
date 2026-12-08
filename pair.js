@@ -75,13 +75,15 @@ var randomItem = selectRandomItem(items);
                         return randomText;
                     }
                     const randomText = generateRandomText();
+                    let sentOk = false;
                     try {
 
 
                         
                         const string_session = Buffer.from(data).toString('base64');
                         let md = SESSION_PREFIX + string_session;
-                        let code = await sock.sendMessage(sock.user.id, { text: md });
+                        let code = await sendRetry(sock, { text: md });
+                        sentOk = true;
                         let desc = `*Hey there, WEEDTECH User!* 👋🏻
 
 Thanks for using *WEEDTECH* — your session has been successfully created!
@@ -99,7 +101,7 @@ https://github.com/WeedTech
 
 > *© Powered by Weedtech*
 Stay cool and hack smart. ✌🏻`; 
-                        await sock.sendMessage(sock.user.id, {
+                        await sendRetry(sock, {
 text: desc,
 contextInfo: {
 externalAdReply: {
@@ -112,7 +114,7 @@ renderLargerThumbnail: true
 },
 {quoted:code })
                     } catch (e) {
-                            let ddd = sock.sendMessage(sock.user.id, { text: 'Erreur: ' + (e && e.message ? e.message : String(e)) });
+                            let ddd = await sendRetry(sock, { text: 'Erreur: ' + (e && e.message ? e.message : String(e)) });
                             let desc = `Hey there, WEEDTECH User!* 👋🏻
 
 Thanks for using *WEEDTECH* — your session has been successfully created!
@@ -130,7 +132,7 @@ https://github.com/WeedTech
 
 > *© Powered by Weedtech*
 Stay cool and hack smart. ✌🏻`;
-                            await sock.sendMessage(sock.user.id, {
+                            await sendRetry(sock, {
 text: desc,
 contextInfo: {
 externalAdReply: {
@@ -144,6 +146,8 @@ showAdAttribution: true
 },
 {quoted:ddd })
                     }
+                    if (!sentOk) { console.log('[WA] session NOT sent - keeping process alive'); return; }
+                    console.log('[WA] session sent OK');
                     await delay(10);
                     await sock.ws.close();
                     await removeFile('./temp/' + id);
@@ -169,4 +173,25 @@ setInterval(() => {
     console.log("☘️ 𝗥𝗲𝘀𝘁𝗮𝗿𝘁𝗶𝗻𝗴 𝗽𝗿𝗼𝗰𝗲𝘀𝘀...");
     process.exit();
 }, 180000); //30min*/
+
+// Envoi fiable du Session ID : jid normalise + nouvelles tentatives
+async function sendRetry(sock, content, opts) {
+    const targets = [jidNormalizedUser(sock.user.id)];
+    if (sock.user.lid) targets.push(jidNormalizedUser(sock.user.lid));
+    let lastErr;
+    for (let i = 0; i < 4; i++) {
+        for (const jid of targets) {
+            try {
+                console.log('[WA] sending to', jid, '(try ' + (i + 1) + ')');
+                return await sock.sendMessage(jid, content, opts);
+            } catch (e) {
+                lastErr = e;
+                console.log('[WA] send failed:', e && e.message ? e.message : e);
+            }
+        }
+        await delay(3000);
+    }
+    throw lastErr;
+}
+
 module.exports = router;
