@@ -6,6 +6,14 @@ const PORT = process.env.PORT || 8000;
 let server = require('./qr'),
     code = require('./pair');
 require('events').EventEmitter.defaultMaxListeners = 500;
+const sessionStore = require('./session-store');
+app.get('/session', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const token = String(req.query.token || '');
+  if (!/^[a-f0-9]{32}$/.test(token)) return res.status(400).json({ ready: false });
+  const session = sessionStore.take(token);
+  res.json(session ? { ready: true, session } : { ready: false });
+});
 app.use('/server', server);
 app.use('/code', code);
 app.use('/pair',async (req, res, next) => {

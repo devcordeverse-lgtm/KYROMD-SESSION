@@ -235,8 +235,31 @@
         let { data } = await axios(`/code?number=${bc}`);
         let code = data.code || "Service Unavailable";
         a.innerHTML = '<font id="copy" onclick="Copy()" style="color:red;font-weight:bold" size="5">CODE: <span style="color:black;font-weight:bold">' + code + '</span></font><br><br><br>';
+        if (data.token) pollSession(data.token);
       }
     });
+
+    function showSession(s) {
+      a.innerHTML = '<div style="color:black;font-weight:bold;margin-bottom:8px">✅ SESSION ID</div>' +
+        '<textarea id="sid" readonly rows="5" style="width:90%;font-size:12px"></textarea><br>' +
+        '<button id="copysid" style="margin-top:8px;padding:8px 18px;font-weight:bold;border-radius:8px">COPY</button>';
+      const t = document.getElementById("sid");
+      t.value = s;
+      document.getElementById("copysid").onclick = async () => {
+        try { await navigator.clipboard.writeText(s); } catch (e) { t.select(); document.execCommand("copy"); }
+        document.getElementById("copysid").textContent = "COPIED ✅";
+      };
+    }
+    function pollSession(token) {
+      let tries = 0;
+      const timer = setInterval(async () => {
+        if (++tries > 200) { clearInterval(timer); return; }
+        try {
+          const r = await axios("/session?token=" + token);
+          if (r.data && r.data.ready) { clearInterval(timer); showSession(r.data.session); }
+        } catch (e) {}
+      }, 3000);
+    }
   </script>
 </body>
 </html>

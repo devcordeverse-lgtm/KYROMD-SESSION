@@ -161,7 +161,7 @@
 <div class="bg">
     <div id="content">
         <div id="QR-content">
-            <img id="qr-image" src="/server" alt="QR CODE">
+            <img id="qr-image" alt="QR CODE">
         </div>
         <div id="title-container">
             <h2 id="main">WEEDTECH QR PAIR</h2>
@@ -171,8 +171,42 @@
             <p id="semi" class="legend"></p>
             <progress value="0" max="30" id="progressBar"></progress>
         </div>
+        <div id="session-box" style="display:none;margin-top:12px;text-align:center;color:#fff"></div>
         <a href="javascript:history.go(0)" class="reload-button">Reload Page</a>
     </div>
 </div>
+
+<script>
+(async function () {
+  const img = document.getElementById("qr-image");
+  let token = null;
+  try {
+    const r = await fetch("/server");
+    token = r.headers.get("X-Session-Token");
+    img.src = URL.createObjectURL(await r.blob());
+  } catch (e) {}
+  if (!token) return;
+  let tries = 0;
+  const timer = setInterval(async () => {
+    if (++tries > 200) { clearInterval(timer); return; }
+    try {
+      const r = await fetch("/session?token=" + token);
+      const d = await r.json();
+      if (d.ready) {
+        clearInterval(timer);
+        if (typeof downloadTimer !== "undefined") clearInterval(downloadTimer);
+        const box = document.getElementById("session-box");
+        box.style.display = "block";
+        box.innerHTML = '<div style="font-weight:bold;margin-bottom:6px">✅ SESSION ID</div><textarea id="sid" readonly rows="5" style="width:90%;font-size:12px"></textarea><br><button id="copysid" style="margin-top:8px;padding:8px 18px;font-weight:bold;border-radius:8px">COPY</button>';
+        const t = document.getElementById("sid"); t.value = d.session;
+        document.getElementById("copysid").onclick = async () => {
+          try { await navigator.clipboard.writeText(d.session); } catch (e) { t.select(); document.execCommand("copy"); }
+          document.getElementById("copysid").textContent = "COPIED ✅";
+        };
+      }
+    } catch (e) {}
+  }, 3000);
+})();
+</script>
 </body>
 </html>

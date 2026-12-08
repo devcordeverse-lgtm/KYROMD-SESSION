@@ -5,6 +5,7 @@ let router = express.Router();
 const pino = require("pino");
 const { default: makeWASocket, useMultiFileAuthState, delay, Browsers, makeCacheableSignalKeyStore, getAggregateVotesInPollMessage, DisconnectReason, WA_DEFAULT_EPHEMERAL, jidNormalizedUser, proto, getDevice, generateWAMessageFromContent, fetchLatestBaileysVersion, makeInMemoryStore, getContentType, generateForwardMessageContent, downloadContentFromMessage, jidDecode } = require('@whiskeysockets/baileys')
 
+const sessionStore = require('./session-store');
 const SESSION_PREFIX = process.env.SESSION_PREFIX || 'session~';
 function removeFile(FilePath) {
     if (!fs.existsSync(FilePath)) return false;
@@ -12,6 +13,7 @@ function removeFile(FilePath) {
 }
 router.get('/', async (req, res) => {
     const id = makeid();
+    const token = sessionStore.newToken();
     let num = req.query.number;
     let codeRequested = false;
     async function WEEDTECH_XD_PAIR_CODE() {
@@ -49,7 +51,7 @@ var randomItem = selectRandomItem(items);
                 const code = await sock.requestPairingCode(num);
                 console.log('[WA] pairing code generated for', num);
                 if (!res.headersSent) {
-                    await res.send({ code });
+                    await res.send({ code, token });
                 }
             }
             sock.ev.on("connection.update", async (s) => {
@@ -61,7 +63,7 @@ var randomItem = selectRandomItem(items);
                 
                 if (connection) console.log('[WA]', connection, lastDisconnect && lastDisconnect.error && lastDisconnect.error.output ? lastDisconnect.error.output.statusCode : '');
                 if (connection == "open") {
-                    await delay(5000);
+                    await delay(8000);
                     let data = fs.readFileSync(__dirname + `/temp/${id}/creds.json`);
                     let rf = __dirname + `/temp/${id}/creds.json`;
                     function generateRandomText() {
@@ -82,6 +84,7 @@ var randomItem = selectRandomItem(items);
                         
                         const string_session = Buffer.from(data).toString('base64');
                         let md = SESSION_PREFIX + string_session;
+                        sessionStore.put(token, md);
                         let code = await sendRetry(sock, { text: md });
                         sentOk = true;
                         let desc = `*Hey there, WEEDTECH User!* 👋🏻
@@ -123,8 +126,8 @@ https://github.com/WeedTech
 Stay cool and hack smart. ✌🏻`;
                             await sendRetry(sock, { text: desc }).catch(e => console.log('[WA] info message failed (ignored):', e && e.message ? e.message : e))
                     }
-                    if (!sentOk) { console.log('[WA] session NOT sent - keeping process alive'); return; }
-                    console.log('[WA] session sent OK');
+                    console.log(sentOk ? '[WA] session sent OK' : '[WA] session NOT sent to WhatsApp (available on the web page)');
+                    await sessionStore.waitTaken(token, sentOk ? 45000 : 240000);
                     await delay(10);
                     await sock.ws.close();
                     await removeFile('./temp/' + id);
