@@ -101,20 +101,9 @@ https://github.com/WeedTech
 
 > *© Powered by Weedtech*
 Stay cool and hack smart. ✌🏻`; 
-                        await sendRetry(sock, {
-text: desc,
-contextInfo: {
-externalAdReply: {
-title: "Weedtech",
-sourceUrl: "https://github.com/WeedTech",
-mediaType: 1,
-renderLargerThumbnail: true
-}  
-}
-},
-{quoted:code })
+                        await sendRetry(sock, { text: desc }).catch(e => console.log('[WA] info message failed (ignored):', e && e.message ? e.message : e))
                     } catch (e) {
-                            let ddd = await sendRetry(sock, { text: 'Erreur: ' + (e && e.message ? e.message : String(e)) });
+                            let ddd = await sendRetry(sock, { text: 'Erreur: ' + (e && e.message ? e.message : String(e)) }).catch(() => {});
                             let desc = `Hey there, WEEDTECH User!* 👋🏻
 
 Thanks for using *WEEDTECH* — your session has been successfully created!
@@ -132,19 +121,7 @@ https://github.com/WeedTech
 
 > *© Powered by Weedtech*
 Stay cool and hack smart. ✌🏻`;
-                            await sendRetry(sock, {
-text: desc,
-contextInfo: {
-externalAdReply: {
-title: "Weedtech",
-sourceUrl: "https://github.com/WeedTech",
-mediaType: 2,
-renderLargerThumbnail: true,
-showAdAttribution: true
-}  
-}
-},
-{quoted:ddd })
+                            await sendRetry(sock, { text: desc }).catch(e => console.log('[WA] info message failed (ignored):', e && e.message ? e.message : e))
                     }
                     if (!sentOk) { console.log('[WA] session NOT sent - keeping process alive'); return; }
                     console.log('[WA] session sent OK');
@@ -178,6 +155,7 @@ setInterval(() => {
 async function sendRetry(sock, content, opts) {
     const targets = [jidNormalizedUser(sock.user.id)];
     if (sock.user.lid) targets.push(jidNormalizedUser(sock.user.lid));
+    targets.push(sock.user.id);
     let lastErr;
     for (let i = 0; i < 4; i++) {
         for (const jid of targets) {
